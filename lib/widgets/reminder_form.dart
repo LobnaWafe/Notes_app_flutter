@@ -1,11 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:note_app/cubits/add_reminder/add_reminder_cubit.dart';
 import 'package:note_app/cubits/read_reminders/read_reminders_cubit.dart';
 import 'package:note_app/models/reminder_model.dart';
-
+import 'package:note_app/noti_service.dart';
 
 class ReminderForm extends StatefulWidget {
   const ReminderForm({super.key});
@@ -15,20 +14,19 @@ class ReminderForm extends StatefulWidget {
 }
 
 class _ReminderFormState extends State<ReminderForm> {
-
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _titleCtrl = TextEditingController();
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   final DateFormat _dateFmt = DateFormat.yMMMd();
- // final DateFormat _timeFmt = DateFormat.jm();
+  // final DateFormat _timeFmt = DateFormat.jm();
 
-
-  bool _isValid(){
-    if(_titleCtrl.text.trim().isNotEmpty&&_selectedDate!=null&&_selectedTime!=null){
+  bool _isValid() {
+    if (_titleCtrl.text.trim().isNotEmpty &&
+        _selectedDate != null &&
+        _selectedTime != null) {
       return true;
-    }
-    else{
+    } else {
       return false;
     }
   }
@@ -51,44 +49,46 @@ class _ReminderFormState extends State<ReminderForm> {
     final picked = await showTimePicker(
       context: context,
       initialTime: _selectedTime ?? now,
+      builder: (context, child) {
+        // نعرض للمستخدم بصيغة 12 ساعة
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+          child: child!,
+        );
+      },
     );
     if (picked != null) {
-      setState(() => _selectedTime = picked);
+      setState(() {
+        _selectedTime = picked;
+      });
     }
   }
-void _onDone() async {
-  if (!_formKey.currentState!.validate()) return;
-  if (!_isValid()) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Please choose date and time')),
+
+  void _onDone() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (!_isValid()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please choose date and time')),
+      );
+      return;
+    }
+
+    final reminder = ReminderModel(
+      lable: _titleCtrl.text.trim(),
+      time: _selectedTime!,
+      date: _selectedDate!,
+      isDone: false,
+      on_off: true,
     );
-    return;
+
+  var id =  await BlocProvider.of<AddReminderCubit>(context).addReminder(reminder);
+
+    NotiService.showCustomScheduleNotification(id as int ,reminder.lable, reminder.date, reminder.time);
+    // 3️⃣ اعمل refresh
+    BlocProvider.of<ReadRemindersCubit>(context).fetchAllReminders();
+
+    Navigator.pop(context);
   }
-
-  final dt = DateTime(
-    _selectedDate!.year,
-    _selectedDate!.month,
-    _selectedDate!.day,
-    _selectedTime!.hour,
-    _selectedTime!.minute,
-  );
-
-  final reminder = ReminderModel(
-    lable: _titleCtrl.text.trim(),
-    dateTime: dt,
-    isDone: false,
-    on_off: true,
-  );
-
-  await BlocProvider.of<AddReminderCubit>(context)
-      .addReminder(reminder);
-
-  // 3️⃣ اعمل refresh
-  BlocProvider.of<ReadRemindersCubit>(context).fetchAllReminders();
-
-  Navigator.pop(context);
-}
-
 
   @override
   void dispose() {
@@ -98,7 +98,6 @@ void _onDone() async {
 
   @override
   Widget build(BuildContext context) {
-    
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
@@ -124,16 +123,17 @@ void _onDone() async {
                   labelStyle: TextStyle(color: Colors.white),
                   hintText: 'e.g. Take medicine',
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8)
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.white)
-                  )
+                    borderSide: BorderSide(color: Colors.white),
+                  ),
                 ),
                 validator: (v) =>
                     v == null || v.trim().isEmpty ? 'Label is required' : null,
-                onChanged: (_) => setState(() {}), // Enables Done when title filled
+                onChanged: (_) =>
+                    setState(() {}), // Enables Done when title filled
               ),
 
               const SizedBox(height: 12),
@@ -146,30 +146,39 @@ void _onDone() async {
                       onPressed: _pickDate,
                       icon: const Icon(Icons.calendar_today),
                       label: Text(
-                        _selectedDate==null?"Choose Date":_dateFmt.format(_selectedDate!),
+                        _selectedDate == null
+                            ? "Choose Date"
+                            : _dateFmt.format(_selectedDate!),
                         style: TextStyle(color: Colors.white),
                       ),
                       style: OutlinedButton.styleFrom(
                         iconColor: Colors.white,
                         alignment: Alignment.centerLeft,
-                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 12,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton.icon(
-                      
                       onPressed: _pickTime,
                       icon: const Icon(Icons.access_time),
                       label: Text(
-                      _selectedTime == null ? 'Choose time' : _selectedTime!.format(context),
-                      style: TextStyle(color: Colors.white),
+                        _selectedTime == null
+                            ? 'Choose time'
+                            : _selectedTime!.format(context),
+                        style: TextStyle(color: Colors.white),
                       ),
                       style: OutlinedButton.styleFrom(
                         iconColor: Colors.white,
                         alignment: Alignment.centerLeft,
-                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -184,7 +193,10 @@ void _onDone() async {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(null),
-                      child: const Text('Cancel',style: TextStyle(color: Colors.white),),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(color: Colors.white),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -193,7 +205,10 @@ void _onDone() async {
                       onPressed: _isValid() ? _onDone : null,
                       child: const Padding(
                         padding: EdgeInsets.symmetric(vertical: 14),
-                        child: Text('Done',style: TextStyle(color: Colors.white)),
+                        child: Text(
+                          'Done',
+                          style: TextStyle(color: Colors.white),
+                        ),
                       ),
                     ),
                   ),

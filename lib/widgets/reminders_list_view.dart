@@ -3,7 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:note_app/cubits/read_reminders/read_reminders_cubit.dart';
 import 'package:note_app/models/reminder_model.dart';
-import 'package:note_app/noti_services.dart';
+import 'package:note_app/noti_service.dart';
+
 
 class RemindersListView extends StatelessWidget {
   const RemindersListView({super.key});
@@ -37,8 +38,8 @@ class ReminderItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('dd/MM/yyyy').format(item.dateTime);
-    final timeStr = DateFormat('hh:mm a').format(item.dateTime);
+    final dateStr = DateFormat('dd/MM/yyyy').format(item.date);
+   
 
     return Dismissible(
       key: ValueKey(item.key), // Hive بيديك مفتاح فريد للـ item
@@ -58,7 +59,7 @@ class ReminderItem extends StatelessWidget {
         }
 
         if (id != null) {
-          await NotiServices().cancelNotification(id);
+          NotiService.cancleNotification(id);
         }
 
         await item.delete();
@@ -79,7 +80,7 @@ class ReminderItem extends StatelessWidget {
           subtitle: Padding(
             padding: const EdgeInsets.only(left: 5, top: 2),
             child: Text(
-              "$dateStr • $timeStr",
+              "${dateStr} • ${item.time.format(context)}",
               style: const TextStyle(color: Color.fromARGB(144, 232, 228, 228)),
             ),
           ),
@@ -99,20 +100,24 @@ class ReminderItem extends StatelessWidget {
               if (value) {
                 // شغّال: جدول التنبيه אם التاريخ مستقبل
                 if (id != null) {
-                  await NotiServices().scheduleNotification(
-                    id: id,
-                    title: item.lable,
-                    body: 'Reminder',
-                    scheduledDate: item.dateTime,
-                    payload: id.toString(),
-                  );
+                  // await NotiServices().scheduleNotification(
+                  //   id: id,
+                  //   title: item.lable,
+                  //   body: 'Reminder',
+                  //   scheduledDate: item.dateTime,
+                  //   payload: id.toString(),
+                  // );
+
+                NotiService.showCustomScheduleNotification(id, item.lable, item.date, item.time);
                 }
               } else {
                 // طفى: الغي الإشعار و عيّن isDone = true
                 if (id != null) {
-                  await NotiServices().cancelNotification(id);
+                
+                  NotiService.cancleNotification(id);
+
                 }
-                item.isDone = true;
+               // item.isDone = true;
               }
 
               await item.save();

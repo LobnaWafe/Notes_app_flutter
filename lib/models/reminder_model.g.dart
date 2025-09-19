@@ -18,23 +18,26 @@ class ReminderModelAdapter extends TypeAdapter<ReminderModel> {
     };
     return ReminderModel(
       lable: fields[0] as String,
-      dateTime: fields[1] as DateTime,
-      isDone: fields[2] as bool,
-      on_off: fields[3] as bool,
+      date: fields[1] as DateTime,
+      time: fields[2] as TimeOfDay,
+      isDone: fields[3] as bool,
+      on_off: fields[4] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, ReminderModel obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.lable)
       ..writeByte(1)
-      ..write(obj.dateTime)
+      ..write(obj.date)
       ..writeByte(2)
-      ..write(obj.isDone)
+      ..write(obj.time)
       ..writeByte(3)
+      ..write(obj.isDone)
+      ..writeByte(4)
       ..write(obj.on_off);
   }
 
